@@ -266,5 +266,19 @@ def handle_image(message):
         if os.path.exists(temp_img):
             os.remove(temp_img)
 
-print("Бот запущен...")
+from http.server import HTTPServer, BaseHTTPRequestHandler
+import threading
+
+class PingHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"Bot is running")
+
+def run_web():
+    port = int(os.environ.get("PORT", 10000))
+    HTTPServer(("0.0.0.0", port), PingHandler).serve_forever()
+
+threading.Thread(target=run_web, daemon=True).start()
+print("Облачный бот запущен...")
 bot.infinity_polling()
