@@ -89,12 +89,12 @@ def parse_huawei_text(lines):
     is_swim = any(w in text_lower for w in ["бассейн", "swolf", "вольный", "брасс", "кроль", "гребк"])
 
     if is_swim:
-        # Ищем в первых 10 строках число метров (с пробелом или без: "2 100", "2100", "2 075 м"), исключая год "2026"
-        top_block = "\n".join(lines[:10])
-        m_list = re.findall(r'\b(\d(?:\s?\d){2,3})\b', top_block)
+        # Берём первые 6 строк (самый верх карточки до калорий), убираем "ккал" и ищем дистанцию >= 500 м
+        top_clean = re.sub(r'\d+\s*(?:ккал|kcal)', '', "\n".join(lines[:6]), flags=re.IGNORECASE)
+        m_list = re.findall(r'\b(\d(?:\s?\d){2,3})\b', top_clean)
         for m_val in m_list:
             meters = int(m_val.replace(" ", ""))
-            if 200 <= meters <= 10000 and meters not in (2024, 2025, 2026, 2027):
+            if 500 <= meters <= 10000 and meters not in (2024, 2025, 2026, 2027):
                 dist_km = round(meters / 1000.0, 2)
                 is_meters = True
                 break
