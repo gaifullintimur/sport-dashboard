@@ -84,19 +84,22 @@ def parse_huawei_text(lines):
 
     dist_km = 0.0
     is_meters = False
-    m_km = re.search(r'(\d{1,3}[.,]\d{2})\s*(?:км|km)?', full_text)
-    if m_km:
-        val = float(m_km.group(1).replace(",", "."))
-        if 0.1 <= val <= 300.0:
-            dist_km = val
 
-    if dist_km == 0.0:
-        m_m = re.search(r'\b(\d(?:\s?\d){2,3})\s*(?:м|m)\b', text_lower)
-        if m_m:
-            meters = int(m_m.group(1).replace(" ", ""))
+    if any(w in text_lower for w in ["бассейн", "swolf", "вольный", "брасс", "кроль", "гребк"]):
+        m_list = re.findall(r'\b(\d(?:\s?\d){2,3})\s*(?:м|m)\b', text_lower)
+        for m_val in m_list:
+            meters = int(m_val.replace(" ", ""))
             if meters >= 200:
                 dist_km = round(meters / 1000.0, 2)
                 is_meters = True
+                break
+
+    if dist_km == 0.0:
+        m_km = re.search(r'(\d{1,3}[.,]\d{2})\s*(?:км|km)', text_lower)
+        if m_km:
+            val = float(m_km.group(1).replace(",", "."))
+            if 0.1 <= val <= 300.0:
+                dist_km = val
 
     kcal = None
     cals = re.findall(r'\b(\d{2,4})\s*(?:ккал|kcal)', text_lower)
@@ -107,10 +110,10 @@ def parse_huawei_text(lines):
     if len(hrs) < 2:
         for i, line in enumerate(lines):
             if "пульс" in line.lower() and "восстановлен" not in line.lower():
-                block = " ".join(lines[i:i+6])
+                block = " ".join(lines[i:i+8])
                 nums = [int(x) for x in re.findall(r'\b(\d{2,3})\b', block) if 55 <= int(x) <= 215]
                 if len(nums) >= 2:
-                    hrs = nums[:2]
+                    hrs = [nums[0], max(nums[1:])]
                     break
     avg_hr = hrs[0] if len(hrs) >= 1 else None
     max_hr = max(hrs) if len(hrs) >= 2 else None
