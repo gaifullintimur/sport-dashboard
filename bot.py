@@ -17,7 +17,6 @@ REPO_NAME = "gaifullintimur/sport-dashboard"
 FILE_PATH = "workouts.json"
 
 bot = telebot.TeleBot(BOT_TOKEN)
-ocr = RapidOCR()
 
 def get_date_time(full_text):
     m_card = re.search(r'\b(\d{2})\.(\d{2})\.(202\d)[,\s]+([01]?\d|2[0-3]):([0-5]\d)\b', full_text)
@@ -33,143 +32,105 @@ def get_date_time(full_text):
     dt = datetime.now()
     return dt.strftime("%Y-%m-%d"), dt.strftime("%H:%M")
 
-def ocr_with_boxes(img_path):
+def cloud_ocr(img_path):
     img = Image.open(img_path).convert("RGB")
     gray_pixels = list(img.convert("L").resize((100, 100)).getdata())
     if sum(gray_pixels) / len(gray_pixels) < 128:
         img = ImageOps.invert(img)
 
     w, h = img.size
-    # Ограничиваем максимальную ширину до 900px, чтобы не превысить 512 МБ RAM на Render
     if w > 900:
-        new_h = int(h * (900 / w))
-        img = img.resize((900, new_h), Image.Resampling.LANCZOS)
+        img = img.resize((900, int(h * (900 / w))), Image.Resampling.LANCZOS)
         w, h = img.size
 
-    items = []
-    step, chunk_h = 1000, 1200
+    ocr_url = "https://api." + "ocr." + "space/parse/image"
+    full_lines = []
+    step, chunk_h = 2200, 2500
     for top in range(0, h, step):
         bottom = min(h, top + chunk_h)
         crop = img.crop((0, top, w, bottom))
-        temp_path = f"_crop_{top}.png"
-        crop.save(temp_path)
-        res, _ = ocr(temp_path)
-        if os.path.exists(temp_path):
-            os.remove(temp_path)
-        if res:
-            for r in res:
-                box, txt = r[0], r[1].strip()
-                if not txt:
-                    continue
-                y_c = top + (box[0][1] + box[2][1]) / 2.0
-                x_c = (box[0][0] + box[2][0]) / 2.0
-                box_h = abs(box[2][1] - box[0][1])
-                if not any(abs(it[0] - y_c) < 15 and it[3] == txt for it in items):
-                    items.append((y_c, x_c, box_h, txt))
+        temp_jpg = f"_ocr_{top}.jpg"
+        crop.save(temp_jpg, format="JPEG", quality=85)
 
-    items.sort(key=lambda x: (round(x[0] / 12), x[1]))
-    return items
+        with open(temp_jpg, "rb") as f:
+            resp = requests.post(
+                ocr_url,
+                files={"file": f},
+                data={"apikey": OCR_API_KEY, "language": "rus", "isOverlayRequired": "false", "OCREngine": "2"}
+            )
+        if os.path.exists(temp_jpg):
+            os.remove(temp_jpg)
 
-def parse_huawei_card(items):
-    lines = [it[3] for it in items]
-    full_text = " \n ".join(lines)
+        if resp.status_code == 200:
+            data = resp.json()
+            for parsed in data.get("ParsedResults", []):
+                text = parsed.get("ParsedText", "")
+                for line in text.splitlines():
+                    clean = line.strip()
+                    if clean and clean not in full_lines:
+                        full_lines.append(clean)
+    return full_lines
+
+def parse_huawei_text(lines):
+    full_text = "\n".join(lines)
     text_lower = full_text.lower()
     date_str, time_str = get_date_time(full_text)
 
-    dur_min, dur_y = 0.0, 0.0
-    for y_c, x_c, box_h, txt in items:
-        m_hms = re.search(r'\b(\d{1,2}):(\d{2}):(\d{2})\b', txt)
-        if m_hms:
-            h, m, s = map(int, m_hms.groups())
-            dur_min = round(h * 60 + m + s / 60.0, 1)
-            dur_y = y_c
-            break
+    dur_min = 0.0
+    m_hms = re.search(r'\b(\d{1,2}):(\d{2}):(\d{2})\b', full_text)
+    if m_hms:
+        h, m, s = map(int, m_hms.groups())
+        dur_min = round(h * 60 + m + s / 60.0, 1)
 
-    dist_km, is_meters, is_indoor_kcal_top = 0.0, False, False
-    above_dur = [it for it in items if (dur_y == 0 or it[0] < dur_y - 25)]
-    above_dur.sort(key=lambda x: -x[2])
+    dist_km = 0.0
+    is_meters = False
+    m_km = re.search(r'(\d{1,3}[.,]\d{2})\s*(?:км|km)?', full_text)
+    if m_km:
+        val = float(m_km.group(1).replace(",", "."))
+        if 0.1 <= val <= 300.0:
+            dist_km = val
 
-    top_text = " ".join([it[3].lower() for it in above_dur])
-    has_kcal_on_top = "ккал" in top_text or "kcal" in top_text
-
-    if not has_kcal_on_top:
-        for y_c, x_c, box_h, txt in above_dur:
-            clean = txt.replace(" ", "")
-            m_dec = re.search(r'(\d{1,3}[.,]\d{2})', clean)
-            if m_dec and ":" not in txt and "'" not in txt:
-                val = float(m_dec.group(1).replace(",", "."))
-                if 0.1 <= val <= 300.0:
-                    dist_km = val
-                    break
-
-        if dist_km == 0.0 and above_dur:
-            max_h, top_y = above_dur[0][2], above_dur[0][0]
-            same_line = [it for it in above_dur if abs(it[0] - top_y) < 30 and it[2] >= max_h * 0.6]
-            same_line.sort(key=lambda x: x[1])
-            merged = "".join([it[3] for it in same_line]).replace(" ", "")
-            m_int = re.search(r'(\d{3,5})', merged)
-            if m_int:
-                raw_num = int(m_int.group(1))
-                is_swim_text = any(w in text_lower for w in ["бассейн", "swolf", "вольный", "брасс", "кроль"])
-                if raw_num >= 600 or is_swim_text:
-                    dist_km = round(raw_num / 1000.0, 2)
-                    is_meters = True
-                else:
-                    is_indoor_kcal_top = True
-    else:
-        is_indoor_kcal_top = True
+    if dist_km == 0.0:
+        m_m = re.search(r'\b(\d(?:\s?\d){2,3})\s*(?:м|m)\b', text_lower)
+        if m_m:
+            meters = int(m_m.group(1).replace(" ", ""))
+            if meters >= 200:
+                dist_km = round(meters / 1000.0, 2)
+                is_meters = True
 
     kcal = None
-    if dur_y > 0:
-        cals = []
-        for y_c, x_c, box_h, txt in items:
-            if dur_y - 15 <= y_c <= dur_y + 420 and box_h >= 24:
-                m_cal = re.match(r'^(\d{2,4})(?:\s*ккал)?$', txt.strip().lower())
-                if m_cal and int(m_cal.group(1)) >= 20:
-                    cals.append((y_c, x_c, int(m_cal.group(1))))
-        if cals:
-            cals.sort(key=lambda c: c[1])
-            kcal = cals[0][2]
+    cals = re.findall(r'\b(\d{2,4})\s*(?:ккал|kcal)', text_lower)
+    if cals:
+        kcal = int(cals[0])
 
-    start_blocks_y = dur_y + 450 if dur_y > 0 else 500
-    big_nums = []
-    for y_c, x_c, box_h, txt in items:
-        if y_c > start_blocks_y and box_h >= 26 and not any(c in txt for c in "'/:%"):
-            m_num = re.match(r'^(\d{1,3})$', txt.strip())
-            if m_num:
-                big_nums.append((y_c, x_c, int(m_num.group(1))))
-
-    pairs, used = [], set()
-    for i in range(len(big_nums)):
-        if i in used:
-            continue
-        y1, x1, v1 = big_nums[i]
-        row = [(x1, v1, i)]
-        for j in range(i + 1, len(big_nums)):
-            if j not in used and abs(y1 - big_nums[j][0]) <= 25:
-                row.append((big_nums[j][1], big_nums[j][2], j))
-        if len(row) >= 2:
-            row.sort(key=lambda r: r[0])
-            for _, _, idx_used in row:
-                used.add(idx_used)
-            pairs.append((y1, row[0][1], row[1][1]))
-
-    avg_hr, max_hr, hr_pair_y = None, None, 0
-    for y_p, left_v, right_v in pairs:
-        if 55 <= left_v <= 215 and 65 <= right_v <= 220 and right_v >= left_v:
-            avg_hr, max_hr, hr_pair_y = left_v, right_v, y_p
-            break
+    hrs = [int(x) for x in re.findall(r'\b(\d{2,3})\s*(?:уд\.?/мин|bpm)', text_lower) if 55 <= int(x) <= 215]
+    if len(hrs) < 2:
+        for i, line in enumerate(lines):
+            if "пульс" in line.lower() and "восстановлен" not in line.lower():
+                block = " ".join(lines[i:i+6])
+                nums = [int(x) for x in re.findall(r'\b(\d{2,3})\b', block) if 55 <= int(x) <= 215]
+                if len(nums) >= 2:
+                    hrs = nums[:2]
+                    break
+    avg_hr = hrs[0] if len(hrs) >= 1 else None
+    max_hr = max(hrs) if len(hrs) >= 2 else None
 
     avg_cad = None
-    for y_p, left_v, right_v in pairs:
-        if y_p > hr_pair_y + 550 and right_v >= left_v:
-            if (is_meters and 12 <= left_v <= 60) or (not is_meters and 120 <= left_v <= 220):
-                avg_cad = left_v
-                break
+    m_cad = re.search(r'\b(\d{2,3})\s*(?:шаг\.?/мин|об\.?/мин|раз/мин|spm|rpm)', text_lower)
+    if m_cad:
+        avg_cad = int(m_cad.group(1))
+    else:
+        for i, line in enumerate(lines):
+            if any(w in line.lower() for w in ["частота шагов", "темп гребков"]):
+                block = " ".join(lines[i:i+5])
+                nums = [int(x) for x in re.findall(r'\b(\d{2,3})\b', block) if 12 <= int(x) <= 220]
+                if nums:
+                    avg_cad = nums[0]
+                    break
 
     if any(w in text_lower for w in ["ноуборд", "snowboard", "на лыжах", "пробежки", "спуск"]) or (avg_hr is None and kcal is None and dist_km > 0):
         sport = "Snowboarding"
-    elif any(w in text_lower for w in ["велотренажер", "велотренажёр", "indoor cycling"]) or is_indoor_kcal_top:
+    elif any(w in text_lower for w in ["велотренажер", "велотренажёр", "indoor cycling"]):
         sport = "Indoor_cycling"
         dist_km = 0.0
     elif any(w in text_lower for w in ["бассейн", "swolf", "вольный", "брасс", "кроль"]) or is_meters:
@@ -206,11 +167,7 @@ def get_github_db():
 def send_welcome(message):
     if message.from_user.id != ALLOWED_USER_ID:
         return
-    bot.reply_to(
-        message,
-        "👋 Привет! Я работаю в облаке 24/7. Отправь мне экспортную картинку тренировки из Huawei Health (как «Файл» без сжатия), и я добавлю её на сайт.\n\n"
-        "📦 Команда /backup — скачать актуальный файл workouts.json."
-    )
+    bot.reply_to(message, "👋 Привет! Облачный бот готов. Отправь мне картинку тренировки из Huawei Health (как «Файл»), и я добавлю её на сайт.\n\n📦 Команда /backup — скачать базу workouts.json.")
 
 @bot.message_handler(commands=["backup"])
 def send_backup(message):
@@ -239,8 +196,12 @@ def handle_image(message):
         f.write(downloaded)
 
     try:
-        items = ocr_with_boxes(temp_img)
-        workout = parse_huawei_card(items)
+        lines = cloud_ocr(temp_img)
+        if not lines:
+            bot.reply_to(message, "❌ Не удалось прочитать текст с картинки. Попробуйте отправить как «Файл».")
+            return
+
+        workout = parse_huawei_text(lines)
         content, sha, api_url, headers = get_github_db()
 
         is_dup = any(w["Date"] == workout["Date"] and w["Time"] == workout["Time"] and w["Sport"] == workout["Sport"] for w in content)
@@ -266,13 +227,12 @@ def handle_image(message):
                 f"❤️ Пульс: {workout['Avg_HR']}/{workout['Max_HR']} | 🔥 {workout['Calories_kcal']} ккал"
             )
         else:
-            bot.reply_to(message, f"❌ Ошибка записи на GitHub: {put_resp.status_code} ({put_resp.text[:150]})")
+            bot.reply_to(message, f"❌ Ошибка записи на GitHub: {put_resp.status_code}")
+    except Exception as e:
+        bot.reply_to(message, f"❌ Ошибка: {e}")
     finally:
         if os.path.exists(temp_img):
             os.remove(temp_img)
-
-from http.server import HTTPServer, BaseHTTPRequestHandler
-import threading
 
 class PingHandler(BaseHTTPRequestHandler):
     def do_GET(self):
