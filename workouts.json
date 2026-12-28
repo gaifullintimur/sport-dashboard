@@ -16258,5 +16258,17 @@
     "Max_HR": 142,
     "Avg_Cadence": 165,
     "Calories_kcal": 482
+  },
+  {
+    "Date": "2026-12-27",
+    "Time": "07:06",
+    "Sport": "Outdoor_running",
+    "Duration_min": 84.8,
+    "Distance_km": 13.13,
+    "Avg_Speed_kmh": 9.3,
+    "Avg_HR": 137,
+    "Max_HR": 147,
+    "Avg_Cadence": 167,
+    "Calories_kcal": 1052
   }
 ]
