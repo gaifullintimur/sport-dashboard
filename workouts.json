@@ -16260,6 +16260,18 @@
     "Calories_kcal": 442
   },
   {
+    "Date": "2026-12-06",
+    "Time": "06:59",
+    "Sport": "Snowboarding",
+    "Duration_min": 86.5,
+    "Distance_km": 9.28,
+    "Avg_Speed_kmh": 6.4,
+    "Avg_HR": 144,
+    "Max_HR": 164,
+    "Avg_Cadence": 169,
+    "Calories_kcal": 61
+  },
+  {
     "Date": "2026-12-08",
     "Time": "06:01",
     "Sport": "Pool_swimming",
