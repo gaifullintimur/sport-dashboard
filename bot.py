@@ -38,11 +38,14 @@ def ocr_with_boxes(img_path):
         img = ImageOps.invert(img)
 
     w, h = img.size
-    img = img.resize((w * 2, h * 2), Image.Resampling.LANCZOS)
-    w, h = img.size
+    # Ограничиваем максимальную ширину до 900px, чтобы не превысить 512 МБ RAM на Render
+    if w > 900:
+        new_h = int(h * (900 / w))
+        img = img.resize((900, new_h), Image.Resampling.LANCZOS)
+        w, h = img.size
 
     items = []
-    step, chunk_h = 1800, 2200
+    step, chunk_h = 1000, 1200
     for top in range(0, h, step):
         bottom = min(h, top + chunk_h)
         crop = img.crop((0, top, w, bottom))
