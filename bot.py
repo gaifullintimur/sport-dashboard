@@ -76,20 +76,25 @@ def parse_huawei_text(lines):
     text_lower = full_text.lower()
     date_str, time_str = get_date_time(full_text)
 
+    # 1. Длительность (ЧЧ:ММ:СС)
     dur_min = 0.0
     m_hms = re.search(r'\b(\d{1,2}):(\d{2}):(\d{2})\b', full_text)
     if m_hms:
         h, m, s = map(int, m_hms.groups())
         dur_min = round(h * 60 + m + s / 60.0, 1)
 
+    # 2. Дистанция
     dist_km = 0.0
     is_meters = False
+    is_swim = any(w in text_lower for w in ["бассейн", "swolf", "вольный", "брасс", "кроль", "гребк"])
 
-    if any(w in text_lower for w in ["бассейн", "swolf", "вольный", "брасс", "кроль", "гребк"]):
-        m_list = re.findall(r'\b(\d(?:\s?\d){2,3})\s*(?:м|m)\b', text_lower)
+    if is_swim:
+        # Ищем в первых 10 строках число метров (с пробелом или без: "2 100", "2100", "2 075 м"), исключая год "2026"
+        top_block = "\n".join(lines[:10])
+        m_list = re.findall(r'\b(\d(?:\s?\d){2,3})\b', top_block)
         for m_val in m_list:
             meters = int(m_val.replace(" ", ""))
-            if meters >= 200:
+            if 200 <= meters <= 10000 and meters not in (2024, 2025, 2026, 2027):
                 dist_km = round(meters / 1000.0, 2)
                 is_meters = True
                 break
@@ -101,42 +106,53 @@ def parse_huawei_text(lines):
             if 0.1 <= val <= 300.0:
                 dist_km = val
 
+    # 3. Активные калории (если есть 2 значения ккал — второе обычно активные, первое общие)
     kcal = None
-    cals = re.findall(r'\b(\d{2,4})\s*(?:ккал|kcal)', text_lower)
-    if cals:
-        kcal = int(cals[0])
+    cals = [int(x) for x in re.findall(r'\b(\d{2,4})\s*(?:ккал|kcal)', text_lower)]
+    if len(cals) >= 2:
+        kcal = min(cals[:2])
+    elif len(cals) == 1:
+        kcal = cals[0]
 
-    hrs = [int(x) for x in re.findall(r'\b(\d{2,3})\s*(?:уд\.?/мин|bpm)', text_lower) if 55 <= int(x) <= 215]
-    if len(hrs) < 2:
-        for i, line in enumerate(lines):
-            if "пульс" in line.lower() and "восстановлен" not in line.lower():
-                block = " ".join(lines[i:i+8])
-                nums = [int(x) for x in re.findall(r'\b(\d{2,3})\b', block) if 55 <= int(x) <= 215]
-                if len(nums) >= 2:
-                    hrs = [nums[0], max(nums[1:])]
-                    break
-    avg_hr = hrs[0] if len(hrs) >= 1 else None
-    max_hr = max(hrs) if len(hrs) >= 2 else None
+    # 4. Средний и максимальный пульс
+    avg_hr = None
+    max_hr = None
+    m_avg = re.search(r'\b(\d{2,3})\s*(?:уд\.?/мин|bpm)', text_lower)
+    if m_avg and 55 <= int(m_avg.group(1)) <= 215:
+        avg_hr = int(m_avg.group(1))
 
+    for i, line in enumerate(lines):
+        if "пульс" in line.lower() and "восстановлен" not in line.lower():
+            block = " ".join(lines[i:i+10])
+            nums = [int(x) for x in re.findall(r'\b(\d{2,3})\b', block) if 55 <= int(x) <= 215]
+            if len(nums) >= 2:
+                if avg_hr is None:
+                    avg_hr = nums[0]
+                bigger = [n for n in nums if n > avg_hr]
+                max_hr = max(bigger) if bigger else max(nums)
+                break
+
+    # 5. Каденс / темп гребков
     avg_cad = None
-    m_cad = re.search(r'\b(\d{2,3})\s*(?:шаг\.?/мин|об\.?/мин|раз/мин|spm|rpm)', text_lower)
-    if m_cad:
+    m_cad = re.search(r'\b(\d{1,3})\s*(?:шаг\.?/мин|об\.?/мин|раз/мин|spm|rpm)', text_lower)
+    if m_cad and int(m_cad.group(1)) >= 12:
         avg_cad = int(m_cad.group(1))
     else:
         for i, line in enumerate(lines):
             if any(w in line.lower() for w in ["частота шагов", "темп гребков"]):
-                block = " ".join(lines[i:i+5])
-                nums = [int(x) for x in re.findall(r'\b(\d{2,3})\b', block) if 12 <= int(x) <= 220]
+                block = " ".join(lines[i:i+6])
+                nums = [int(x) for x in re.findall(r'\b(\d{1,3})\b', block) if 12 <= int(x) <= 220]
                 if nums:
                     avg_cad = nums[0]
                     break
 
+    # 6. Вид спорта
     if any(w in text_lower for w in ["ноуборд", "snowboard", "на лыжах", "пробежки", "спуск"]) or (avg_hr is None and kcal is None and dist_km > 0):
         sport = "Snowboarding"
     elif any(w in text_lower for w in ["велотренажер", "велотренажёр", "indoor cycling"]):
         sport = "Indoor_cycling"
         dist_km = 0.0
-    elif any(w in text_lower for w in ["бассейн", "swolf", "вольный", "брасс", "кроль"]) or is_meters:
+    elif is_swim or is_meters:
         sport = "Pool_swimming"
     elif "открытой воде" in text_lower:
         sport = "Open_water"
