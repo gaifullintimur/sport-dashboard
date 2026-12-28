@@ -129,7 +129,7 @@ def parse_huawei_text(lines):
                 if avg_hr is None:
                     avg_hr = nums[0]
                 bigger = [n for n in nums if n > avg_hr]
-                max_hr = max(bigger) if bigger else max(nums)
+                max_hr = bigger[0] if bigger else avg_hr
                 break
 
     # 5. Каденс / темп гребков
