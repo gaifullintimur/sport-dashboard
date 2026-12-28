@@ -123,7 +123,7 @@ def parse_huawei_text(lines):
 
     for i, line in enumerate(lines):
         if "пульс" in line.lower() and "восстановлен" not in line.lower():
-            block = " ".join(lines[i:i+10])
+            block = " ".join(lines[i:i+16])
             nums = [int(x) for x in re.findall(r'\b(\d{2,3})\b', block) if 55 <= int(x) <= 215]
             if len(nums) >= 2:
                 if avg_hr is None:
