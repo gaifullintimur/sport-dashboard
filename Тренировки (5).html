@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мои тренировки</title>
+<style>
+:root{--bg:#f2f5f9;--panel:#ffffff;--panel2:#eef2f7;--border:#dbe4ee;--text:#17222f;--muted:#64748b;--accent:#0284c7}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding:22px 16px 48px}
+h1{margin:0;font-size:22px;font-weight:700;letter-spacing:.3px}
+.sub{margin-top:4px;color:var(--muted);font-size:13px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 12px}
+select.btn{background:#fff;border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;font-family:inherit}
+.btn{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer;font-family:inherit;transition:border-color .15s,background .15s}
+.btn:hover{border-color:#9fb4cc}
+.btn.danger{color:#dc2626}
+.btn.danger:hover{background:#fef2f2;border-color:#f1b8b8}
+.btn[hidden]{display:none}
+.note{color:var(--muted);font-size:12px}
+.import-zone{border:2px dashed #b6c6d9;border-radius:12px;background:#fff;padding:18px 16px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s;margin:0 0 10px}
+.import-zone.dragover{border-color:var(--accent);background:#e9f5fd}
+.dz-title{font-weight:600;font-size:14px}
+.dz-sub{color:var(--muted);font-size:12px;margin-top:4px;line-height:1.5}
+.imp-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 8px}
+.status{font-size:13px;color:var(--muted);margin:0 0 14px;min-height:18px}
+.status.ok{color:#15803d}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.tab{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--border);color:var(--muted);padding:6px 12px;border-radius:999px;cursor:pointer;font-size:13px;font-family:inherit;transition:.15s}
+.tab:hover{color:var(--text);border-color:#9fb4cc}
+.tab.active{background:var(--c);border-color:var(--c);color:#fff;font-weight:600}
+.tab .n{background:var(--panel2);color:var(--muted);border-radius:999px;padding:1px 7px;font-size:11px}
+.tab.active .n{background:rgba(255,255,255,.28);color:#fff}
+h2.sport-title{display:flex;align-items:center;gap:9px;font-size:17px;margin:2px 0 12px;font-weight:600}
+.cards{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
+.card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 14px;min-width:118px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card .v{font-size:17px;font-weight:650;font-variant-numeric:tabular-nums}
+.card .k{margin-top:2px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.tblwrap{border:1px solid var(--border);border-radius:12px;overflow:auto;max-height:72vh;background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+table{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+th,td{padding:8px 14px;white-space:nowrap;text-align:right;border-bottom:1px solid var(--border);font-size:13px}
+th{position:sticky;top:0;z-index:2;background:var(--panel2);color:var(--muted);font-weight:600;font-size:12px;cursor:pointer;user-select:none}
+th:hover{color:var(--text)}
+th.left,td.left{text-align:left}
+tbody tr:nth-child(even){background:#f8fafc}
+tbody tr:hover{background:#eef5fb}
+tfoot td{position:sticky;bottom:0;background:var(--panel2);font-weight:600;border-top:2px solid var(--border);border-bottom:0}
+td.date{text-align:left}
+td.date span{margin-left:7px;color:var(--muted);font-size:11px}
+td.date span.tag{background:var(--panel2);border-radius:4px;padding:1px 6px}
+.arrow{color:var(--accent);font-size:9px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:9px}
+.bar{height:4px;border-radius:2px;margin-top:5px;opacity:.8}
+td.period{color:var(--muted);font-size:12px}
+.foot{margin-top:16px;color:var(--muted);font-size:12px;line-height:1.6}
+.charts-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.bar-lab{color:var(--muted);font-size:12px;margin-right:2px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--border);color:var(--muted);padding:6px 12px;border-radius:999px;cursor:pointer;font-size:13px;font-family:inherit;transition:.15s;user-select:none}
+.chip:hover{color:var(--text);border-color:#9fb4cc}
+.chip.on{background:var(--c,#0284c7);border-color:var(--c,#0284c7);color:#fff;font-weight:600}
+.chip.dis{opacity:.4;cursor:not-allowed}
+.chip .sw{width:9px;height:9px;border-radius:50%;background:var(--c,#0284c7);flex:none}
+.chip.on .sw{background:#fff}
+.chartcard{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 16px 8px;margin:0 0 12px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.chartcard h3{margin:0;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.chartunit{color:var(--muted);font-size:12px;margin:2px 0 4px}
+.chartcard svg{display:block}
+.axlab{font-size:10px;fill:#8a97a8}
+.nodata{color:var(--muted);font-size:13px;padding:28px 0;text-align:center}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Мои тренировки</h1>
+    <div class="sub" id="subtitle"></div>
+  </header>
+  <div class="controls">
+    <select id="yearSel" class="btn" title="Фильтр по году"></select>
+  </div>
+  <div class="import-zone" id="dropZone" title="Нажмите, чтобы выбрать файлы">
+    <div class="dz-title">Перетащите сюда файлы .json или .txt с новыми тренировками — или нажмите, чтобы выбрать</div>
+    <div class="dz-sub">Каждый файл — один JSON-объект или массив объектов. Дубликаты по совпадению Date + Time + Sport отсекаются автоматически. Загруженное сохраняется в браузере (localStorage).</div>
+  </div>
+  <input type="file" id="fileInput" class="vh" multiple accept=".json,.txt,application/json,text/plain">
+  <div class="imp-actions">
+    <button class="btn" id="browseBtn">Выбрать файлы</button>
+    <button class="btn" id="exportBtn">Экспорт всей базы в CSV</button>
+    <button class="btn danger" id="resetBtn" hidden></button>
+  </div>
+  <div class="status" id="impStatus"></div>
+  <nav class="tabs" id="tabs"></nav>
+  <main id="content"></main>
+  <div class="foot">База хранится локально в вашем браузере (localStorage). Добавляйте тренировки: перетащите файлы .json/.txt в зону выше, нажмите «Выбрать файлы» — или положите файл workouts.json рядом со страницей, он подхватывается автоматически при старте.<br>
+  Sport в JSON принимает коды: Outdoor_cycling / Indoor_cycling / Cycling, Outdoor_running / Indoor_running / Running, Pool_swimming / Open_water / Swimming, Snowboarding. Indoor-варианты помечаются меткой в колонке «Дата» (тренажёр / дорожка / бассейн / открытая вода). Пульс «—» — датчик не записывал данные.</div>
+</div>
+<script id="data-json" type="application/json">{"ver":"empty","years":[],"sports":[{"key":"cycling","label":"Велосипед","color":"#0ea5e9","rows":[]},{"key":"running","label":"Бег","color":"#f97316","rows":[]},{"key":"swimming","label":"Плавание","color":"#14b8a6","rows":[]},{"key":"snowboarding","label":"Сноуборд","color":"#8b5cf6","rows":[]}],"map":{"Outdoor_cycling":{"g":"cycling","tag":""},"Indoor_cycling":{"g":"cycling","tag":"тренажёр"},"Cycling":{"g":"cycling","tag":""},"Outdoor_running":{"g":"running","tag":""},"Indoor_running":{"g":"running","tag":"дорожка"},"Running":{"g":"running","tag":""},"Pool_swimming":{"g":"swimming","tag":"бассейн"},"Open_water":{"g":"swimming","tag":"открытая вода"},"Swimming":{"g":"swimming","tag":""},"Snowboarding":{"g":"snowboarding","tag":""}}}</script>
+<script>
+(function(){
+'use strict';
+var DATA = JSON.parse(document.getElementById('data-json').textContent);
+var LS_ADDED = 'huawei_workouts_added';
+var LS_FULL = 'huawei_workouts_full';
+var added = loadAdded();
+var active = 'overview';
+var year = 'all';
+var sorts = {};
+
+function $(s){return document.querySelector(s);}
+function two(n){return String(n).padStart(2,'0');}
+function fmtDate(d){var p=d.split('-');return p[2]+'.'+p[1]+'.'+p[0];}
+function fmtDateShort(d){var p=d.split('-');return p[2]+'.'+p[1]+'.'+p[0].slice(2);}
+function num(v,dec){return v.toLocaleString('ru-RU',{minimumFractionDigits:0,maximumFractionDigits:dec});}
+function mmss(min){var m=Math.floor(min);var s=Math.round((min-m)*60);if(s===60){m++;s=0;}return m+':'+two(s);}
+var F={
+  dist:function(v){return v==null?'—':num(v,2);},
+  dur:function(min){if(min==null)return'—';var s=Math.round(min*60);var h=Math.floor(s/3600);s-=h*3600;var m=Math.floor(s/60);return h?h+':'+two(m)+':'+two(s-m*60):two(m)+':'+two(s-m*60);},
+  durCard:function(min){if(!min)return'—';var h=Math.floor(min/60);var m=Math.round(min-h*60);if(m===60){h++;m=0;}return h?h+' ч '+m+' мин':m+' мин';},
+  spd:function(v){return v==null?'—':num(v,1);},
+  paceKm:function(v){return(v==null||v<=0)?'—':mmss(60/v);},
+  pace100:function(v){return(v==null||v<=0)?'—':mmss(6/v);},
+  hr:function(v){return v==null?'—':String(Math.round(v));}
+};
+function unitOf(g){return g==='running'?'pacekm':(g==='swimming'?'pace100':'speed');}
+function fmtByUnit(v,k){if(v==null)return'—';return k==='speed'?F.spd(v):(k==='pacekm'?F.paceKm(v):F.pace100(v));}
+function valUnit(v,k){if(v==null)return'—';return k==='speed'?num(v,1)+' км/ч':(k==='pacekm'?F.paceKm(v)+' /км':F.pace100(v)+' /100м');}
+function card(k,v){return '<div class="card"><div class="v">'+v+'</div><div class="k">'+k+'</div></div>';}
+function mean(a){if(!a.length)return null;return a.reduce(function(x,y){return x+y;},0)/a.length;}
+function sportByKey(k){for(var i=0;i<DATA.sports.length;i++)if(DATA.sports[i].key===k)return DATA.sports[i];return null;}
+function baseRows(g){var s=sportByKey(g);return s?s.rows:[];}
+function addedRows(g){var out=[];for(var i=0;i<added.length;i++)if(!g||added[i].g===g)out.push(added[i]);return out;}
+function rowsOf(g){return baseRows(g).concat(addedRows(g));}
+function allBaseRows(){var out=[];for(var i=0;i<DATA.sports.length;i++)out=out.concat(DATA.sports[i].rows);return out;}
+function allRows(){return allBaseRows().concat(added.slice());}
+function byYear(rows){return year==='all'?rows:rows.filter(function(r){return r.d.slice(0,4)===year;});}
+function keyOf(r){return r.d+'|'+r.t+'|'+r.sport;}
+
+var baseKeys={};
+(function(){var b=allBaseRows();for(var i=0;i<b.length;i++)baseKeys[keyOf(b[i])]=1;})();
+var addedKeys={};
+(function(){for(var i=0;i<added.length;i++)addedKeys[keyOf(added[i])]=1;})();
+
+function loadAdded(){
+  try{var raw=localStorage.getItem(LS_ADDED);if(!raw)return[];var arr=JSON.parse(raw);return Array.isArray(arr)?arr:[];}catch(e){return[];}
+}
+function persistAll(){
+  try{
+    localStorage.setItem(LS_ADDED,JSON.stringify(added));
+    var rows=allRows().slice().sort(function(a,b){return (a.d+' '+a.t)<(b.d+' '+b.t)?-1:1;});
+    localStorage.setItem(LS_FULL,JSON.stringify({ver:DATA.ver,rows:rows}));
+  }catch(e){}
+}
+
+/* ---------- импорт ---------- */
+function parseItems(txt){
+  txt=String(txt).replace(/^\uFEFF/,'').trim();
+  if(!txt)return null;
+  try{
+    var j=JSON.parse(txt);
+    if(Array.isArray(j))return j;
+    if(j&&typeof j==='object')return [j];
+    return null;
+  }catch(e){}
+  var out=[],lines=txt.split(/\r?\n/),ok=false;
+  for(var i=0;i<lines.length;i++){
+    var ln=lines[i].trim();
+    if(!ln)continue;
+    try{var o=JSON.parse(ln);if(o&&typeof o==='object'){out.push(o);ok=true;}}catch(e){}
+  }
+  return ok?out:null;
+}
+function normItem(o){
+  if(!o||typeof o!=='object')return {err:'fmt'};
+  var d=String(o.Date!=null?o.Date:(o.date!=null?o.date:'')).trim();
+  var t=String(o.Time!=null?o.Time:(o.time!=null?o.time:'')).trim();
+  var sp=String(o.Sport!=null?o.Sport:(o.sport!=null?o.sport:'')).trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return {err:'fmt'};
+  var m=DATA.map[sp];
+  if(!m)return {err:'sport'};
+  function n(x){if(x===null||x===undefined||x==='')return null;var v=parseFloat(String(x).replace(',','.'));return isFinite(v)?v:null;}
+  var dist=n(o.Distance_km);
+  var row={g:m.g,sport:sp,tag:m.tag,d:d,t:t,
+    dist:(dist!=null&&dist>0)?dist:null,
+    dur:n(o.Duration_min),
+    spd:n(o.Avg_Speed_kmh),
+    hrA:n(o.Avg_HR),hrM:n(o.Max_HR),
+    cal:n(o.Calories_kcal),cad:n(o.Avg_Cadence)};
+  return {row:row};
+}
+function processText(txt,stats){
+  var items=parseItems(txt);
+  if(items==null){stats.err++;return;}
+  for(var i=0;i<items.length;i++){
+    var res=normItem(items[i]);
+    if(res.err){if(res.err==='sport')stats.sport++;else stats.err++;continue;}
+    var r=res.row;
+    var key=keyOf(r);
+    if(baseKeys[key]||addedKeys[key]){stats.dup++;continue;}
+    added.push(r);addedKeys[key]=1;stats.add++;
+  }
+}
+function handleFiles(fileList){
+  if(!fileList||!fileList.length)return;
+  var files=Array.prototype.slice.call(fileList);
+  var stats={add:0,dup:0,sport:0,err:0};
+  var chain=Promise.resolve();
+  files.forEach(function(f){
+    chain=chain.then(function(){
+      if(f.text){return f.text().then(function(txt){processText(txt,stats);},function(){stats.err++;});}
+      return new Promise(function(res){
+        var rd=new FileReader();
+        rd.onload=function(){processText(String(rd.result),stats);res();};
+        rd.onerror=function(){stats.err++;res();};
+        rd.readAsText(f);
+      });
+    });
+  });
+  chain.then(function(){
+    if(stats.add){persistAll();rerenderAll();}
+    var st=$('#impStatus');
+    st.textContent='Добавлено: '+stats.add+' · Дубли: '+stats.dup+' · Другой вид спорта: '+stats.sport+' · Ошибки: '+stats.err;
+    st.className='status'+(stats.add?' ok':'');
+  });
+}
+
+/* ---------- экспорт ---------- */
+function exportCSV(){
+  var rows=allRows().slice().sort(function(a,b){return (a.d+' '+a.t)<(b.d+' '+b.t)?-1:1;});
+  function cell(v,dec){if(v===null||v===undefined)return'';var m=Math.pow(10,dec);return String(Math.round(v*m)/m);}
+  var lines=['Date;Time;Sport;Duration_min;Distance_km;Avg_Speed_kmh;Avg_HR;Max_HR;Avg_Cadence;Calories_kcal'];
+  for(var i=0;i<rows.length;i++){
+    var r=rows[i];
+    lines.push([r.d,r.t,r.sport,cell(r.dur,2),cell(r.dist,2),cell(r.spd,2),cell(r.hrA,0),cell(r.hrM,0),cell(r.cad,0),cell(r.cal,0)].join(';'));
+  }
+  var blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='Тренировки_база.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+  var st=$('#impStatus');
+  st.textContent='Экспортировано тренировок: '+rows.length+' (в базе '+rows.length+' = '+allBaseRows().length+' из выгрузки + '+added.length+' импортированных).';
+  st.className='status ok';
+}
+
+/* ---------- отрисовка ---------- */
+function colsSport(g){
+  var k=unitOf(g);
+  var hAvg=k==='speed'?'Ср. скорость, км/ч':(k==='pacekm'?'Ср. темп, мин/км':'Ср. темп, мин/100 м');
+  return [
+    {k:'date',l:'Дата',get:function(r){return r.d+' '+r.t;},cell:function(r){return '<b>'+fmtDate(r.d)+'</b><span>'+r.t+'</span>'+(r.tag?'<span class="tag">'+r.tag+'</span>':'');}},
+    {k:'dist',l:'Дистанция, км',get:function(r){return r.dist==null?-1:r.dist;},cell:function(r){return F.dist(r.dist);}},
+    {k:'dur',l:'Время',get:function(r){return r.dur==null?-1:r.dur;},cell:function(r){return F.dur(r.dur);}},
+    {k:'spd',l:hAvg,get:function(r){return r.spd==null?-1:r.spd;},cell:function(r){return fmtByUnit(r.spd,k);}},
+    {k:'hrA',l:'Ср. пульс',get:function(r){return r.hrA==null?-1:r.hrA;},cell:function(r){return F.hr(r.hrA);}},
+    {k:'hrM',l:'Макс. пульс',get:function(r){return r.hrM==null?-1:r.hrM;},cell:function(r){return F.hr(r.hrM);}}
+  ];
+}
+function renderSport(g){
+  var s=sportByKey(g);
+  var rows=byYear(rowsOf(g));
+  var cols=colsSport(g);
+  var k=unitOf(g);
+  var st=sorts[g];
+  var col=st?null:cols[0];
+  if(st){for(var i=0;i<cols.length;i++)if(cols[i].k===st.col)col=cols[i];}
+  var dir=st?st.dir:'desc';
+  var sorted=rows.slice().sort(function(a,b){
+    var va=col.get(a),vb=col.get(b);
+    return (va<vb?-1:(va>vb?1:0))*(dir==='asc'?1:-1);
+  });
+  var dist=0,dur=0,hrM=null,best=null;
+  var hrAs=[];
+  for(var j=0;j<rows.length;j++){
+    var r=rows[j];
+    dist+=r.dist||0;dur+=r.dur||0;
+    if(r.hrA!=null)hrAs.push(r.hrA);
+    if(r.hrM!=null&&(hrM==null||r.hrM>hrM))hrM=r.hrM;
+    if(r.spd!=null&&(best==null||r.spd>best))best=r.spd;
+  }
+  var hrA=mean(hrAs);
+  var bestCard='';
+  if(best!=null){
+    if(k==='speed')bestCard=card('Лучшая скорость',num(best,1)+' км/ч');
+    else if(k==='pacekm')bestCard=card('Лучший темп',F.paceKm(best)+' мин/км');
+    else bestCard=card('Лучший темп',F.pace100(best)+' мин/100 м');
+  }
+  var html='<h2 class="sport-title"><span class="dot" style="background:'+s.color+'"></span>'+s.label+'</h2>';
+  html+='<div class="cards">'
+    +card('Тренировки',String(rows.length))
+    +card('Дистанция',dist>0?num(dist,1)+' км':'—')
+    +card('Время',F.durCard(dur))
+    +bestCard
+    +card('Ср. пульс',hrA==null?'—':String(Math.round(hrA)))
+    +card('Макс. пульс',hrM==null?'—':String(hrM))
+    +'</div>';
+  html+='<div class="tblwrap"><table><thead><tr>';
+  for(var c=0;c<cols.length;c++){
+    var cc=cols[c];
+    var arrow='';
+    if((st&&st.col===cc.k)||(!st&&cc.k==='date'))arrow=' <span class="arrow">'+(dir==='asc'?'▲':'▼')+'</span>';
+    html+='<th data-col="'+cc.k+'"'+(cc.l.indexOf('Дата')===0?' class="left"':'')+'>'+cc.l+arrow+'</th>';
+  }
+  html+='</tr></thead><tbody>';
+  if(!sorted.length){
+    html+='<tr><td class="left" colspan="6" style="text-align:center;color:var(--muted)">'+(rows.length?'Нет тренировок за выбранный период':'Пока нет тренировок — добавьте их через зону импорта выше')+'</td></tr>';
+  }else{
+    for(var q=0;q<sorted.length;q++){
+      var rw=sorted[q];
+      html+='<tr>';
+      for(var c2=0;c2<cols.length;c2++){
+        html+='<td'+(cols[c2].k==='date'?' class="date"':'')+'>'+cols[c2].cell(rw)+'</td>';
+      }
+      html+='</tr>';
+    }
+  }
+  var dSum=0,dDur=0;
+  for(var w=0;w<rows.length;w++){
+    if(rows[w].dist!=null&&rows[w].dist>0){dSum+=rows[w].dist;dDur+=rows[w].dur;}
+  }
+  var spdW=dSum>0?dSum/dDur*60:null;
+  html+='</tbody><tfoot><tr>'
+    +'<td class="left">Итого · среднее</td>'
+    +'<td>'+(dist>0?num(dist,1):'—')+'</td>'
+    +'<td>'+(dur>0?F.dur(dur):'—')+'</td>'
+    +'<td>'+(spdW==null?'—':fmtByUnit(spdW,k))+'</td>'
+    +'<td>'+(hrA==null?'—':String(Math.round(hrA)))+'</td>'
+    +'<td>'+(hrM==null?'—':String(hrM))+'</td>'
+    +'</tr></tfoot></table></div>';
+  $('#content').innerHTML=html;
+  var ths=document.querySelectorAll('#content th');
+  for(var t3=0;t3<ths.length;t3++){
+    (function(th){
+      th.onclick=function(){
+        var kk=th.getAttribute('data-col');
+        var prev=sorts[g];
+        if(prev&&prev.col===kk)prev.dir=prev.dir==='asc'?'desc':'asc';
+        else sorts[g]={col:kk,dir:kk==='date'?'asc':'desc'};
+        renderSport(g);
+      };
+    })(ths[t3]);
+  }
+}
+function renderOverview(){
+  var items=[];
+  for(var i=0;i<DATA.sports.length;i++){
+    var rs=byYear(rowsOf(DATA.sports[i].key));
+    if(rs.length)items.push({s:DATA.sports[i],rows:rs});
+  }
+  items.sort(function(a,b){return b.rows.length-a.rows.length;});
+  if(!items.length){
+    var baseEmpty=allRows().length===0;
+    $('#content').innerHTML='<h2 class="sport-title">Сводка по видам спорта</h2><div class="chartcard"><div class="nodata">'
+      +(baseEmpty?'Пока нет тренировок. Перетащите файлы .json или .txt в зону импорта выше — или положите workouts.json рядом со страницей.':'Нет тренировок за выбранный период.')
+      +'</div></div>';
+    return;
+  }
+  var total=0,dist=0,dur=0,hrM=0;
+  for(var j=0;j<items.length;j++){
+    total+=items[j].rows.length;
+    for(var j2=0;j2<items[j].rows.length;j2++){
+      var r=items[j].rows[j2];
+      dist+=r.dist||0;dur+=r.dur||0;
+      if(r.hrM!=null&&r.hrM>hrM)hrM=r.hrM;
+    }
+  }
+  var html='<h2 class="sport-title">Сводка по видам спорта</h2>';
+  html+='<div class="cards">'
+    +card('Тренировки',String(total))
+    +card('Дистанция',dist>0?num(dist,0)+' км':'—')
+    +card('Время',F.durCard(dur))
+    +card('Виды спорта',String(items.length))
+    +(added.length?card('Импортировано',String(added.length)):'')
+    +card('Макс. пульс',hrM?String(hrM):'—')
+    +'</div>';
+  html+='<div class="tblwrap"><table><thead><tr>'
+    +'<th class="left">Спорт</th><th>Тренировок</th><th>Дистанция, км</th><th>Время</th><th>Ср. темп (скорость)</th><th>Ср. пульс</th><th>Макс. пульс</th><th>Период</th>'
+    +'</tr></thead><tbody>';
+  var maxN=items.length?items[0].rows.length:1;
+  for(var q=0;q<items.length;q++){
+    var s=items[q].s,rows=items[q].rows;
+    var d=0,du=0;
+    for(var z=0;z<rows.length;z++){d+=rows[z].dist||0;du+=rows[z].dur||0;}
+    var ds=0,dd=0;
+    for(var z2=0;z2<rows.length;z2++){
+      if(rows[z2].dist!=null&&rows[z2].dist>0){ds+=rows[z2].dist;dd+=rows[z2].dur;}
+    }
+    var spd=ds>0?ds/dd*60:null;
+    var hAs=[];
+    for(var z3=0;z3<rows.length;z3++)if(rows[z3].hrA!=null)hAs.push(rows[z3].hrA);
+    var hA=mean(hAs);
+    var hM=null;
+    for(var z4=0;z4<rows.length;z4++)if(rows[z4].hrM!=null&&(hM==null||rows[z4].hrM>hM))hM=rows[z4].hrM;
+    var first='9999-99-99',last='0000-00-00';
+    for(var z5=0;z5<rows.length;z5++){if(rows[z5].d<first)first=rows[z5].d;if(rows[z5].d>last)last=rows[z5].d;}
+    html+='<tr><td class="left"><span class="dot" style="background:'+s.color+'"></span>'+s.label
+      +'<div class="bar" style="background:'+s.color+';width:'+Math.max(4,Math.round(100*rows.length/maxN))+'%"></div></td>'
+      +'<td>'+rows.length+'</td>'
+      +'<td>'+(d>0?num(d,1):'—')+'</td>'
+      +'<td>'+F.durCard(du)+'</td>'
+      +'<td>'+valUnit(spd,unitOf(s.key))+'</td>'
+      +'<td>'+(hA==null?'—':String(Math.round(hA)))+'</td>'
+      +'<td>'+(hM==null?'—':String(hM))+'</td>'
+      +'<td class="period">'+fmtDateShort(first)+' — '+fmtDateShort(last)+'</td>'
+      +'</tr>';
+  }
+  var allHr=[];
+  for(var y=0;y<items.length;y++)for(var y2=0;y2<items[y].rows.length;y2++)if(items[y].rows[y2].hrA!=null)allHr.push(items[y].rows[y2].hrA);
+  var hAtot=mean(allHr);
+  html+='</tbody><tfoot><tr>'
+    +'<td class="left">Итого</td><td>'+total+'</td><td>'+(dist>0?num(dist,1):'—')+'</td><td>'+F.durCard(dur)+'</td><td>—</td>'
+    +'<td>'+(hAtot==null?'—':String(Math.round(hAtot)))+'</td><td>'+(hrM?String(hrM):'—')+'</td><td></td>'
+    +'</tr></tfoot></table></div>';
+  $('#content').innerHTML=html;
+}
+/* ---------- диаграммы ---------- */
+var chartSport='all';
+var chartMetrics=['dist','hrA'];
+var MON=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+var METRICS=[
+ {k:'dist',l:'Дистанция',color:'#0ea5e9',zero:true,
+  get:function(r){return r.dist;},
+  plot:function(v){return v;},
+  disp:function(v){return num(v,2)+' км';},
+  tick:function(v){return num(v,1);},
+  inv:function(){return false;}},
+ {k:'dur',l:'Время',color:'#f59e0b',zero:true,
+  get:function(r){return r.dur;},
+  plot:function(v){return v;},
+  disp:function(v){return F.dur(v);},
+  tick:function(v){return num(v,0);},
+  inv:function(){return false;}},
+ {k:'pace',l:'Темп / скорость',color:'#10b981',pace:true,
+  get:function(r){return r.spd;},
+  plot:function(v,k){if(!(v>0))return null;return k==='pacekm'?60/v:(k==='pace100'?6/v:v);},
+  disp:function(v,k){return k==='pacekm'?F.paceKm(v)+' мин/км':(k==='pace100'?F.pace100(v)+' мин/100 м':num(v,1)+' км/ч');},
+  tick:function(v,k){return (k==='pacekm'||k==='pace100')?mmss(v):num(v,1);},
+  inv:function(k){return k!=='speed';}},
+ {k:'hrA',l:'Ср. пульс',color:'#ef4444',
+  get:function(r){return r.hrA;},
+  plot:function(v){return v;},
+  disp:function(v){return Math.round(v)+' уд/мин';},
+  tick:function(v){return String(Math.round(v));},
+  inv:function(){return false;}},
+ {k:'hrM',l:'Макс. пульс',color:'#b91c1c',
+  get:function(r){return r.hrM;},
+  plot:function(v){return v;},
+  disp:function(v){return Math.round(v)+' уд/мин';},
+  tick:function(v){return String(Math.round(v));},
+  inv:function(){return false;}},
+ {k:'cal',l:'Калории',color:'#8b5cf6',zero:true,
+  get:function(r){return r.cal;},
+  plot:function(v){return v;},
+  disp:function(v){return num(v,0)+' ккал';},
+  tick:function(v){return num(v,0);},
+  inv:function(){return false;}},
+ {k:'cad',l:'Каденс',color:'#64748b',
+  get:function(r){return r.cad;},
+  plot:function(v){return v;},
+  disp:function(v){return num(v,0)+' /мин';},
+  tick:function(v){return String(Math.round(v));},
+  inv:function(){return false;}}
+];
+function tsOf(r){
+  var t=(r.t&&/^\d{1,2}:\d{2}/.test(r.t))?r.t:'00:00';
+  var v=new Date(r.d+'T'+t).getTime();
+  if(isNaN(v))v=new Date(r.d+'T00:00').getTime();
+  return v;
+}
+function niceTicks(min,max,n){
+  if(!(max>min))max=min+1;
+  var raw=(max-min)/n;
+  var mag=Math.pow(10,Math.floor(Math.log(raw)/Math.LN10));
+  var norm=raw/mag;
+  var step=(norm<1.5?1:(norm<3?2:(norm<7?5:10)))*mag;
+  var out=[],t=Math.floor(min/step)*step;
+  for(;t<=max+step*0.001;t+=step)out.push(Math.round(t*10000)/10000);
+  return out;
+}
+function timeTicks(x0,x1){
+  var spanDays=(x1-x0)/86400000;
+  var steps=[1,2,3,6,12,24],stepM=24,i;
+  for(i=0;i<steps.length;i++){if(spanDays/(30.4*steps[i])<=7){stepM=steps[i];break;}}
+  var d0=new Date(x0),y=d0.getFullYear(),m=d0.getMonth();
+  m=Math.floor(m/stepM)*stepM;
+  var ticks=[];
+  while(true){
+    var t=new Date(y,m,1).getTime();
+    if(t>x1)break;
+    if(t>=x0-21*86400000)ticks.push(t);
+    m+=stepM;while(m>=12){m-=12;y++;}
+    if(ticks.length>60)break;
+  }
+  if(!ticks.length)ticks=[x0];
+  return {ticks:ticks,step:stepM};
+}
+function tickLabel(t,stepM){
+  var d=new Date(t);
+  if(stepM>=12)return String(d.getFullYear());
+  return MON[d.getMonth()]+(d.getMonth()===0?' '+String(d.getFullYear()).slice(2):'');
+}
+function chartSvg(met,pts,W,x0,x1,k,single){
+  var H=200,pl=56,pr=18,pt=10,pb=26,iw=W-pl-pr,ih=H-pt-pb;
+  var vmin=Infinity,vmax=-Infinity,i,p,v;
+  for(i=0;i<pts.length;i++){v=pts[i].v;if(v<vmin)vmin=v;if(v>vmax)vmax=v;}
+  if(!isFinite(vmin))return '';
+  var yt=niceTicks(vmin,vmax,4);
+  if(met.zero&&vmin>=0)yt=niceTicks(0,vmax,4);
+  var lo=yt[0],hi=yt[yt.length-1];
+  if(hi===lo)hi=lo+1;
+  function X(t){return x1===x0?pl+iw/2:pl+(t-x0)/(x1-x0)*iw;}
+  function Y(vv){var f=(vv-lo)/(hi-lo);if(met.inv(k))f=1-f;return pt+(1-f)*ih;}
+  var s='';
+  for(i=0;i<yt.length;i++){
+    var yy=Y(yt[i]);
+    s+='<line x1="'+pl+'" y1="'+yy.toFixed(1)+'" x2="'+(W-pr)+'" y2="'+yy.toFixed(1)+'" stroke="#e8edf3"/>';
+    s+='<text x="'+(pl-8)+'" y="'+(yy+3).toFixed(1)+'" text-anchor="end" class="axlab">'+met.tick(yt[i],k)+'</text>';
+  }
+  var tt=timeTicks(x0,x1);
+  for(i=0;i<tt.ticks.length;i++){
+    var xx=X(tt.ticks[i]);
+    if(xx<pl-1||xx>W-pr+1)continue;
+    s+='<line x1="'+xx.toFixed(1)+'" y1="'+pt+'" x2="'+xx.toFixed(1)+'" y2="'+(pt+ih)+'" stroke="#eef2f7"/>';
+    s+='<text x="'+xx.toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle" class="axlab">'+tickLabel(tt.ticks[i],tt.step)+'</text>';
+  }
+  if(single&&pts.length>1){
+    var pp=[];
+    for(i=0;i<pts.length;i++)pp.push(X(pts[i].x).toFixed(1)+','+Y(pts[i].v).toFixed(1));
+    s+='<polyline fill="none" stroke="'+met.color+'" stroke-width="1.6" stroke-linejoin="round" points="'+pp.join(' ')+'"/>';
+  }
+  for(i=0;i<pts.length;i++){
+    p=pts[i];
+    s+='<circle cx="'+X(p.x).toFixed(1)+'" cy="'+Y(p.v).toFixed(1)+'" r="3.2" fill="'+(p.color||met.color)+'" fill-opacity="0.85" stroke="#fff" stroke-width="1"><title>'+fmtDate(p.r.d)+' '+p.r.t+' — '+met.disp(p.raw,k)+'</title></circle>';
+  }
+  return '<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img">'+s+'</svg>';
+}
+function renderCharts(){
+  var k=chartSport==='all'?null:unitOf(chartSport);
+  chartMetrics=chartMetrics.filter(function(mk){return mk!=='pace'||chartSport!=='all';});
+  var series=[],rowsAll=[],i,j,q;
+  if(chartSport==='all'){
+    for(i=0;i<DATA.sports.length;i++){
+      var sp=DATA.sports[i],rs=byYear(rowsOf(sp.key));
+      if(rs.length){series.push({color:sp.color,rows:rs});for(j=0;j<rs.length;j++)rowsAll.push(rs[j]);}
+    }
+  }else{
+    var sc=sportByKey(chartSport),rs2=byYear(rowsOf(chartSport));
+    series.push({color:sc.color,rows:rs2});
+    rowsAll=rs2.slice();
+  }
+  var rows=rowsAll.slice().sort(function(a,b){return (a.d+' '+a.t)<(b.d+' '+b.t)?-1:1;});
+  var avail={};
+  for(i=0;i<METRICS.length;i++){
+    var mm=METRICS[i],has=false;
+    for(j=0;j<rows.length;j++){if(mm.get(rows[j])!=null){has=true;break;}}
+    avail[mm.k]=has&&(mm.k!=='pace'||chartSport!=='all');
+  }
+  var html='<h2 class="sport-title">Диаграммы</h2>';
+  html+='<div class="charts-bar" id="sportPills"><span class="bar-lab">Вид спорта:</span>';
+  var sps=[{key:'all',label:'Все виды',color:'#64748b'}].concat(DATA.sports);
+  for(i=0;i<sps.length;i++){
+    var s2=sps[i];
+    html+='<button class="tab'+(chartSport===s2.key?' active':'')+'" data-key="'+s2.key+'" style="--c:'+s2.color+'">'+s2.label
+      +(s2.key==='all'?'':'<span class="n">'+byYear(rowsOf(s2.key)).length+'</span>')+'</button>';
+  }
+  html+='</div>';
+  html+='<div class="charts-bar" id="metricChips"><span class="bar-lab">Метрики:</span>';
+  for(i=0;i<METRICS.length;i++){
+    var m1=METRICS[i],on=chartMetrics.indexOf(m1.k)>=0,dis=!avail[m1.k];
+    var tip=dis?(m1.k==='pace'&&chartSport==='all'?'Единицы темпа разные у разных видов спорта — выберите конкретный вид':'Нет данных в выбранном периоде'):'';
+    html+='<button class="chip'+(on?' on':'')+(dis?' dis':'')+'" data-k="'+m1.k+'" style="--c:'+m1.color+'"'+(tip?' title="'+tip+'"':'')+'><span class="sw"></span>'+m1.l+'</button>';
+  }
+  html+='</div>';
+  function finish(){
+    $('#content').innerHTML=html;
+    var pills=document.querySelectorAll('#sportPills .tab');
+    for(var a=0;a<pills.length;a++){
+      (function(b){b.onclick=function(){var kk=b.getAttribute('data-key');if(kk===chartSport)return;chartSport=kk;if(chartSport==='all')chartMetrics=chartMetrics.filter(function(mk){return mk!=='pace';});renderCharts();};})(pills[a]);
+    }
+    var chips=document.querySelectorAll('#metricChips .chip');
+    for(var c=0;c<chips.length;c++){
+      (function(b){b.onclick=function(){var kk=b.getAttribute('data-k');if(!avail[kk])return;var ix=chartMetrics.indexOf(kk);if(ix>=0)chartMetrics.splice(ix,1);else chartMetrics.push(kk);renderCharts();};})(chips[c]);
+    }
+  }
+  if(!rows.length){
+    html+='<div class="chartcard"><div class="nodata">'+(allRows().length?'Нет тренировок за выбранный период':'Пока нет тренировок — добавьте их через зону импорта выше')+'</div></div>';
+    finish();return;
+  }
+  if(!chartMetrics.length){
+    html+='<div class="chartcard"><div class="nodata">Выберите хотя бы одну метрику</div></div>';
+    finish();return;
+  }
+  var W=Math.max(320,$('#content').clientWidth-36);
+  var x0=tsOf(rows[0]),x1=tsOf(rows[rows.length-1]);
+  var out='';
+  for(i=0;i<METRICS.length;i++){
+    var m2=METRICS[i];
+    if(chartMetrics.indexOf(m2.k)<0)continue;
+    var pts=[],raws=[];
+    for(j=0;j<series.length;j++){
+      var sr=series[j].rows;
+      for(q=0;q<sr.length;q++){
+        var rv=m2.get(sr[q]);
+        if(rv==null)continue;
+        var pv=m2.plot(rv,k);
+        if(pv==null||!isFinite(pv))continue;
+        raws.push(rv);
+        pts.push({x:tsOf(sr[q]),v:pv,raw:rv,r:sr[q],color:chartSport==='all'?series[j].color:null});
+      }
+    }
+    if(!pts.length)continue;
+    pts.sort(function(a,b){return a.x-b.x;});
+    var rmin=Infinity,rmax=-Infinity,rsum=0;
+    for(var w=0;w<raws.length;w++){if(raws[w]<rmin)rmin=raws[w];if(raws[w]>rmax)rmax=raws[w];rsum+=raws[w];}
+    var unitTxt=m2.k==='pace'?' ('+(k==='pacekm'?'мин/км':(k==='pace100'?'мин/100 м':'км/ч'))+')':'';
+    var sl=(m2.pace&&k!=='speed')?['медленнейший','среднее','быстрейший']:['мин','среднее','макс'];
+    out+='<div class="chartcard"><h3><span class="dot" style="background:'+m2.color+'"></span>'+m2.l+unitTxt+'</h3>'
+      +'<div class="chartunit">'+raws.length+' изм. · '+sl[0]+' '+m2.disp(rmin,k)+' · '+sl[1]+' '+m2.disp(rsum/raws.length,k)+' · '+sl[2]+' '+m2.disp(rmax,k)+'</div>'
+      +chartSvg(m2,pts,W,x0,x1,k,chartSport!=='all')+'</div>';
+  }
+  if(!out)out='<div class="chartcard"><div class="nodata">Для выбранных метрик нет данных</div></div>';
+  html+=out;
+  finish();
+}
+function render(){
+  if(active==='charts')renderCharts();
+  else if(active==='overview')renderOverview();
+  else renderSport(active);
+}
+function renderTabs(){
+  var nav=$('#tabs');
+  var totalN=0;
+  for(var i=0;i<DATA.sports.length;i++)totalN+=byYear(rowsOf(DATA.sports[i].key)).length;
+  var html='<button class="tab'+(active==='overview'?' active':'')+'" data-key="overview" style="--c:#64748b" title="Общие итоги">Сводка<span class="n">'+totalN+'</span></button>';
+  html+='<button class="tab'+(active==='charts'?' active':'')+'" data-key="charts" style="--c:#6366f1" title="Временные ряды по метрикам">Диаграммы</button>';
+  for(var j=0;j<DATA.sports.length;j++){
+    var s=DATA.sports[j];
+    var n=byYear(rowsOf(s.key)).length;
+    html+='<button class="tab'+(active===s.key?' active':'')+'" data-key="'+s.key+'" style="--c:'+s.color+'">'+s.label+'<span class="n">'+n+'</span></button>';
+  }
+  nav.innerHTML=html;
+  var tabs=nav.querySelectorAll('.tab');
+  for(var t=0;t<tabs.length;t++){
+    (function(b){
+      b.onclick=function(){active=b.getAttribute('data-key');renderTabs();render();window.scrollTo(0,0);};
+    })(tabs[t]);
+  }
+}
+function renderSub(){
+  var rows=allRows();
+  if(!rows.length){
+    $('#subtitle').textContent='База пуста — добавьте тренировки: перетащите файлы .json/.txt в зону импорта или положите workouts.json рядом со страницей';
+    return;
+  }
+  var first='9999-99-99',last='0000-00-00';
+  for(var i=0;i<rows.length;i++){if(rows[i].d<first)first=rows[i].d;if(rows[i].d>last)last=rows[i].d;}
+  $('#subtitle').textContent=rows.length+' тренировок · '+fmtDate(first)+' — '+fmtDate(last)+' · '+DATA.sports.length+' вида спорта';
+}
+function renderYears(){
+  var set={};
+  var rows=allRows();
+  for(var i=0;i<rows.length;i++)set[rows[i].d.slice(0,4)]=1;
+  var ys=Object.keys(set).sort().reverse();
+  var sel=$('#yearSel');
+  var html='<option value="all">Все годы</option>';
+  for(var j=0;j<ys.length;j++)html+='<option value="'+ys[j]+'">'+ys[j]+'</option>';
+  sel.innerHTML=html;
+  sel.value=year;
+  sel.onchange=function(){year=sel.value;renderTabs();render();};
+}
+function updateReset(){
+  var b=$('#resetBtn');
+  if(added.length){b.hidden=false;b.textContent='Очистить импортированные ('+added.length+')';}
+  else b.hidden=true;
+}
+function rerenderAll(){
+  renderSub();renderYears();renderTabs();render();updateReset();persistAll();
+}
+
+/* ---------- события ---------- */
+(function initEvents(){
+  var dz=$('#dropZone'),fi=$('#fileInput');
+  dz.onclick=function(){fi.click();};
+  $('#browseBtn').onclick=function(){fi.click();};
+  fi.onchange=function(){handleFiles(fi.files);fi.value='';};
+  dz.addEventListener('dragover',function(e){e.preventDefault();dz.classList.add('dragover');});
+  dz.addEventListener('dragenter',function(e){e.preventDefault();dz.classList.add('dragover');});
+  dz.addEventListener('dragleave',function(){dz.classList.remove('dragover');});
+  dz.addEventListener('drop',function(e){
+    e.preventDefault();dz.classList.remove('dragover');
+    handleFiles(e.dataTransfer&&e.dataTransfer.files);
+  });
+  window.addEventListener('dragover',function(e){e.preventDefault();});
+  window.addEventListener('drop',function(e){e.preventDefault();});
+  $('#exportBtn').onclick=exportCSV;
+  $('#resetBtn').onclick=function(){
+    if(!confirm('Удалить из базы браузера все импортированные тренировки ('+added.length+' шт.)?'))return;
+    added=[];addedKeys={};
+    rerenderAll();
+    var st=$('#impStatus');
+    st.textContent='Импортированные тренировки удалены.';
+    st.className='status';
+  };
+  var rsT;
+  window.addEventListener('resize',function(){if(active!=='charts')return;clearTimeout(rsT);rsT=setTimeout(renderCharts,150);});
+  $('#yearSel').value=year;
+})();
+
+/* ---------- автозагрузка workouts.json при старте ---------- */
+function loadExternal(){
+  fetch('./workouts.json?v='+Date.now())
+    .then(function(resp){
+      if(!resp.ok)throw new Error('HTTP '+resp.status);
+      return resp.text();
+    })
+    .then(function(txt){
+      var stats={add:0,dup:0,sport:0,err:0};
+      processText(txt,stats);
+      if(stats.add){
+        persistAll();rerenderAll();
+        var st=$('#impStatus');
+        st.textContent='Из workouts.json добавлено: '+stats.add+(stats.dup?' · Дубли: '+stats.dup:'')+(stats.sport?' · Другой вид спорта: '+stats.sport:'')+(stats.err?' · Ошибки: '+stats.err:'');
+        st.className='status ok';
+      }
+    })
+    .catch(function(){/* workouts.json недоступен — работаем как раньше */});
+}
+
+rerenderAll();
+loadExternal();
+})();
+</script>
+</body>
+</html>
