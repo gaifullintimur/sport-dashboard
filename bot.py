@@ -6,10 +6,12 @@ import requests
 import telebot
 from datetime import datetime
 from PIL import Image, ImageOps
-from rapidocr_onnxruntime import RapidOCR
+from http.server import HTTPServer, BaseHTTPRequestHandler
+import threading
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN")
+OCR_API_KEY = os.environ.get("OCR_API_KEY", "helloworld")
 ALLOWED_USER_ID = 198617915
 REPO_NAME = "gaifullintimur/sport-dashboard"
 FILE_PATH = "workouts.json"
