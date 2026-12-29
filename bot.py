@@ -5,7 +5,7 @@ import base64
 import requests
 import telebot
 from datetime import datetime
-from PIL import Image, ImageOps
+from PIL import Image
 from http.server import HTTPServer, BaseHTTPRequestHandler
 import threading
 
@@ -34,10 +34,6 @@ def get_date_time(full_text):
 
 def cloud_ocr(img_path):
     img = Image.open(img_path).convert("RGB")
-    gray_pixels = list(img.convert("L").resize((100, 100)).getdata())
-    if sum(gray_pixels) / len(gray_pixels) < 128:
-        img = ImageOps.invert(img)
-
     w, h = img.size
     if w > 900:
         img = img.resize((900, int(h * (900 / w))), Image.Resampling.LANCZOS)
@@ -99,13 +95,13 @@ def parse_huawei_text(lines):
                 break
 
     if dist_km == 0.0:
-        m_km = re.search(r'(\d{1,3}[.,]\d{2})\s*(?:км|km)', text_lower)
+        m_km = re.search(r'(\d{1,3}[.,]\d{2})\s*(?:км|km)(?!\s*/)', text_lower)
         if m_km:
             val = float(m_km.group(1).replace(",", "."))
             if 0.1 <= val <= 300.0:
                 dist_km = val
 
-    # 3. Активные калории (если есть 2 значения ккал — второе обычно активные, первое общие)
+    # 3. Активные калории
     kcal = None
     cals = [int(x) for x in re.findall(r'\b(\d{2,4})\s*(?:ккал|kcal)', text_lower)]
     if len(cals) >= 2:
@@ -146,7 +142,9 @@ def parse_huawei_text(lines):
                     break
 
     # 6. Вид спорта
-    if any(w in text_lower for w in ["ноуборд", "snowboard", "на лыжах", "пробежки", "спуск"]) or (avg_hr is None and kcal is None and dist_km > 0):
+    if any(w in text_lower for w in ["бег", "частота шагов", "шаг/мин", "длина шага", "время контакта"]):
+        sport = "Outdoor_running"
+    elif any(w in text_lower for w in ["ноуборд", "snowboard", "на лыжах", "пробежки", "спуск"]) or (avg_hr is None and kcal is None and dist_km > 0):
         sport = "Snowboarding"
     elif any(w in text_lower for w in ["велотренажер", "велотренажёр", "indoor cycling"]):
         sport = "Indoor_cycling"
@@ -246,7 +244,8 @@ def handle_image(message):
             )
         else:
             bot.reply_to(message, f"❌ Ошибка записи на GitHub: {put_resp.status_code}")
-    except Exception as e:
+
+except Exception as e:
         bot.reply_to(message, f"❌ Ошибка: {e}")
     finally:
         if os.path.exists(temp_img):
