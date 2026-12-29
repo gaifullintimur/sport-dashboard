@@ -16392,6 +16392,18 @@
     "Calories_kcal": 453
   },
   {
+    "Date": "2026-12-16",
+    "Time": "06:15",
+    "Sport": "Indoor_cycling",
+    "Duration_min": 45.0,
+    "Distance_km": 0.0,
+    "Avg_Speed_kmh": null,
+    "Avg_HR": 99,
+    "Max_HR": 123,
+    "Avg_Cadence": null,
+    "Calories_kcal": 245
+  },
+  {
     "Date": "2026-12-17",
     "Time": "17:27",
     "Sport": "Outdoor_running",
