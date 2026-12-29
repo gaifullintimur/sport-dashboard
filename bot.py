@@ -265,3 +265,4 @@ def run_web():
 threading.Thread(target=run_web, daemon=True).start()
 print("Облачный бот запущен...")
 bot.infinity_polling()
+
