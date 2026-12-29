@@ -16378,5 +16378,17 @@
     "Max_HR": 163,
     "Avg_Cadence": 170,
     "Calories_kcal": 169
+  },
+  {
+    "Date": "2026-12-15",
+    "Time": "06:01",
+    "Sport": "Pool_swimming",
+    "Duration_min": 61.5,
+    "Distance_km": 2.0,
+    "Avg_Speed_kmh": 2.0,
+    "Avg_HR": 123,
+    "Max_HR": 152,
+    "Avg_Cadence": 13,
+    "Calories_kcal": 453
   }
 ]
