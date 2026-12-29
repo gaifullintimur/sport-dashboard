@@ -16392,6 +16392,18 @@
     "Calories_kcal": 453
   },
   {
+    "Date": "2026-12-17",
+    "Time": "17:27",
+    "Sport": "Outdoor_running",
+    "Duration_min": 19.4,
+    "Distance_km": 0.0,
+    "Avg_Speed_kmh": null,
+    "Avg_HR": 100,
+    "Max_HR": 125,
+    "Avg_Cadence": 117,
+    "Calories_kcal": 107
+  },
+  {
     "Date": "2026-12-18",
     "Time": "06:03",
     "Sport": "Pool_swimming",
