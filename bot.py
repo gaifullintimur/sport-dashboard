@@ -131,7 +131,7 @@ def parse_huawei_text(lines):
                         kcal = val
                         break
 
-    # 4. Средний и максимальный пульс
+    # 4. Средний и максимальный пульс (останавливаем поиск до блока Темп/Каденс)
     avg_hr = None
     max_hr = None
     m_avg = re.search(r'\b(\d{2,3})\s*(?:уд\.?/мин|bpm)', text_lower)
@@ -140,7 +140,13 @@ def parse_huawei_text(lines):
 
     for i, line in enumerate(lines):
         if "пульс" in line.lower() and "восстановлен" not in line.lower():
-            block = " ".join(lines[i:i+25])
+            hr_lines = []
+            for next_line in lines[i+1:i+20]:
+                nl = next_line.lower()
+                if any(stop in nl for stop in ["темп", "каденс", "частота", "восстановлен"]):
+                    break
+                hr_lines.append(next_line)
+            block = " ".join(hr_lines)
             nums = [int(x) for x in re.findall(r'\b(\d{2,3})\b', block) if 55 <= int(x) <= 215 and int(x) != 100]
             if nums:
                 if avg_hr is None:
