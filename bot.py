@@ -244,8 +244,7 @@ def handle_image(message):
             )
         else:
             bot.reply_to(message, f"❌ Ошибка записи на GitHub: {put_resp.status_code}")
-
-except Exception as e:
+    except Exception as e:
         bot.reply_to(message, f"❌ Ошибка: {e}")
     finally:
         if os.path.exists(temp_img):
