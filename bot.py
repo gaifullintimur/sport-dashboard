@@ -17,6 +17,7 @@ REPO_NAME = "gaifullintimur/sport-dashboard"
 FILE_PATH = "workouts.json"
 
 bot = telebot.TeleBot(BOT_TOKEN)
+db_lock = threading.Lock()
 
 def get_date_time(full_text):
     m_card = re.search(r'\b(\d{2})\.(\d{2})\.(202\d)[,\s]+([01]?\d|2[0-3]):([0-5]\d)\b', full_text)
