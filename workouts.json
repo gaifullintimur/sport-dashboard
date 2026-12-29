@@ -16392,6 +16392,18 @@
     "Calories_kcal": 453
   },
   {
+    "Date": "2026-12-23",
+    "Time": "18:07",
+    "Sport": "Indoor_cycling",
+    "Duration_min": 60.0,
+    "Distance_km": 0.0,
+    "Avg_Speed_kmh": null,
+    "Avg_HR": 98,
+    "Max_HR": 128,
+    "Avg_Cadence": null,
+    "Calories_kcal": 310
+  },
+  {
     "Date": "2026-12-25",
     "Time": "06:00",
     "Sport": "Pool_swimming",
