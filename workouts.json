@@ -16392,6 +16392,18 @@
     "Calories_kcal": 453
   },
   {
+    "Date": "2026-12-19",
+    "Time": "08:33",
+    "Sport": "Strength_training",
+    "Duration_min": 31.8,
+    "Distance_km": 0.0,
+    "Avg_Speed_kmh": null,
+    "Avg_HR": 106,
+    "Max_HR": 126,
+    "Avg_Cadence": null,
+    "Calories_kcal": 208
+  },
+  {
     "Date": "2026-12-22",
     "Time": "05:58",
     "Sport": "Pool_swimming",
