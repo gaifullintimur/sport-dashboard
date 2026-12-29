@@ -16356,6 +16356,18 @@
     "Calories_kcal": 122
   },
   {
+    "Date": "2026-12-12",
+    "Time": "08:35",
+    "Sport": "Strength_training",
+    "Duration_min": 24.4,
+    "Distance_km": 0.0,
+    "Avg_Speed_kmh": null,
+    "Avg_HR": 103,
+    "Max_HR": 137,
+    "Avg_Cadence": null,
+    "Calories_kcal": 160
+  },
+  {
     "Date": "2026-12-13",
     "Time": "07:05",
     "Sport": "Outdoor_running",
