@@ -121,6 +121,15 @@ def parse_huawei_text(lines):
         kcal = min(cals[:2])
     elif len(cals) == 1:
         kcal = cals[0]
+    else:
+        for line in lines[:15]:
+            if ":" not in line and "." not in line and "," not in line and "/" not in line:
+                m_c = re.search(r'\b(\d{3,4})\b', line)
+                if m_c:
+                    val = int(m_c.group(1))
+                    if 120 <= val <= 3500 and val not in (2024, 2025, 2026, 2027) and val != int(dist_km * 1000):
+                        kcal = val
+                        break
 
     # 4. Средний и максимальный пульс
     avg_hr = None
@@ -131,14 +140,17 @@ def parse_huawei_text(lines):
 
     for i, line in enumerate(lines):
         if "пульс" in line.lower() and "восстановлен" not in line.lower():
-            block = " ".join(lines[i:i+16])
-            nums = [int(x) for x in re.findall(r'\b(\d{2,3})\b', block) if 55 <= int(x) <= 215]
-            if len(nums) >= 2:
+            block = " ".join(lines[i:i+25])
+            nums = [int(x) for x in re.findall(r'\b(\d{2,3})\b', block) if 55 <= int(x) <= 215 and int(x) != 100]
+            if nums:
                 if avg_hr is None:
                     avg_hr = nums[0]
                 bigger = [n for n in nums if n > avg_hr]
-                max_hr = bigger[0] if bigger else avg_hr
-                break
+                if bigger:
+                    max_hr = bigger[0]
+                    break
+    if avg_hr and max_hr is None:
+        max_hr = avg_hr
 
     # 5. Каденс / темп гребков
     avg_cad = None
