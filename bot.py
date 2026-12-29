@@ -265,10 +265,16 @@ def handle_image(message):
 class PingHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
+        self.send_header("Content-Type", "text/plain")
+        self.send_header("Content-Length", "2")
         self.end_headers()
-        self.wfile.write(b"Bot is running")
+        self.wfile.write(b"OK")
 
-    do_HEAD = do_GET
+    def do_HEAD(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain")
+        self.send_header("Content-Length", "2")
+        self.end_headers()
 
 def run_web():
     port = int(os.environ.get("PORT", 10000))
@@ -277,4 +283,3 @@ def run_web():
 threading.Thread(target=run_web, daemon=True).start()
 print("Облачный бот запущен...")
 bot.infinity_polling()
-
