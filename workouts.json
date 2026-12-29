@@ -16393,6 +16393,18 @@
   },
   {
     "Date": "2026-12-19",
+    "Time": "07:12",
+    "Sport": "Indoor_cycling",
+    "Duration_min": 60.4,
+    "Distance_km": 0.0,
+    "Avg_Speed_kmh": null,
+    "Avg_HR": 154,
+    "Max_HR": 168,
+    "Avg_Cadence": null,
+    "Calories_kcal": 634
+  },
+  {
+    "Date": "2026-12-19",
     "Time": "08:15",
     "Sport": "Indoor_running",
     "Duration_min": 10.1,
