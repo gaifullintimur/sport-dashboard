@@ -154,7 +154,9 @@ def parse_huawei_text(lines):
                     break
 
     # 6. Вид спорта
-    if any(w in text_lower for w in ["бег", "частота шагов", "шаг/мин", "длина шага", "время контакта"]):
+    if any(w in text_lower for w in ["в помещении", "беговая дорожка", "treadmill", "indoor run"]):
+        sport = "Indoor_running"
+    elif any(w in text_lower for w in ["бег", "частота шагов", "шаг/мин", "длина шага", "время контакта"]):
         sport = "Outdoor_running"
     elif any(w in text_lower for w in ["ноуборд", "snowboard", "на лыжах", "пробежки", "спуск"]) or (avg_hr is None and kcal is None and dist_km > 0):
         sport = "Snowboarding"
