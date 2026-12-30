@@ -16570,5 +16570,17 @@
     "Max_HR": 141,
     "Avg_Cadence": 166,
     "Calories_kcal": 104
+  },
+  {
+    "Date": "2026-12-30",
+    "Time": "07:46",
+    "Sport": "Strength_training",
+    "Duration_min": 17.5,
+    "Distance_km": 0.0,
+    "Avg_Speed_kmh": null,
+    "Avg_HR": 94,
+    "Max_HR": 114,
+    "Avg_Cadence": null,
+    "Calories_kcal": 84
   }
 ]
