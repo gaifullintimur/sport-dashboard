@@ -131,15 +131,12 @@ def parse_huawei_text(lines):
                         kcal = val
                         break
 
-    # 4. Средний и максимальный пульс (останавливаем поиск до блока Темп/Каденс)
+    # 4. Средний и максимальный пульс (приоритет крупным цифрам из блока Пульс)
     avg_hr = None
     max_hr = None
-    m_avg = re.search(r'\b(\d{2,3})\s*(?:уд\.?/мин|bpm)', text_lower)
-    if m_avg and 55 <= int(m_avg.group(1)) <= 215:
-        avg_hr = int(m_avg.group(1))
 
     for i, line in enumerate(lines):
-        if "пульс" in line.lower() and "восстановлен" not in line.lower():
+        if "пульс" in line.lower() and "восстановлен" not in line.lower() and "средний" not in line.lower():
             hr_lines = []
             for next_line in lines[i+1:i+20]:
                 nl = next_line.lower()
@@ -148,13 +145,17 @@ def parse_huawei_text(lines):
                 hr_lines.append(next_line)
             block = " ".join(hr_lines)
             nums = [int(x) for x in re.findall(r'\b(\d{2,3})\b', block) if 55 <= int(x) <= 215 and int(x) != 100]
-            if nums:
-                if avg_hr is None:
-                    avg_hr = nums[0]
-                bigger = [n for n in nums if n > avg_hr]
-                if bigger:
-                    max_hr = bigger[0]
-                    break
+            if len(nums) >= 2:
+                avg_hr = nums[0]
+                bigger = [n for n in nums[1:] if n >= avg_hr]
+                max_hr = bigger[0] if bigger else nums[1]
+                break
+
+    # Запасной вариант из мелкой шапки, если блок Пульс не найден
+    if avg_hr is None:
+        m_avg = re.search(r'\b(\d{2,3})\s*(?:уд\.?/мин|bpm)', text_lower)
+        if m_avg and 55 <= int(m_avg.group(1)) <= 215:
+            avg_hr = int(m_avg.group(1))
     if avg_hr and max_hr is None:
         max_hr = avg_hr
 
