@@ -16546,5 +16546,17 @@
     "Max_HR": 163,
     "Avg_Cadence": 15,
     "Calories_kcal": 399
+  },
+  {
+    "Date": "2026-12-30",
+    "Time": "06:09",
+    "Sport": "Indoor_cycling",
+    "Duration_min": 61.6,
+    "Distance_km": 0.0,
+    "Avg_Speed_kmh": null,
+    "Avg_HR": 115,
+    "Max_HR": 160,
+    "Avg_Cadence": null,
+    "Calories_kcal": 451
   }
 ]
