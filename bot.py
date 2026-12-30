@@ -301,6 +301,14 @@ def run_web():
     port = int(os.environ.get("PORT", 10000))
     HTTPServer(("0.0.0.0", port), PingHandler).serve_forever()
 
+import time
+
 threading.Thread(target=run_web, daemon=True).start()
 print("Облачный бот запущен...")
-bot.infinity_polling()
+
+while True:
+    try:
+        bot.infinity_polling(timeout=20, long_polling_timeout=20)
+    except Exception as e:
+        print(f"Сбой связи с Telegram: {e}. Перезапуск через 5 сек...")
+        time.sleep(5)
