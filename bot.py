@@ -96,23 +96,23 @@ def parse_huawei_text(lines):
                 break
 
     if dist_km == 0.0:
-        # 1. Ищем с единицей измерения (км/km, кроме км/ч)
+        # 1. Ищем число формата X,XX или XX,XX с единицей км/km (даже если склеилось в "6,01км", но не "км/ч")
         m_km = re.search(r'(\d{1,3}[.,]\d{2})\s*(?:км|km)(?!\s*/)', text_lower)
         if m_km:
             val = float(m_km.group(1).replace(",", "."))
             if 0.1 <= val <= 300.0:
                 dist_km = val
-        # 2. Если буква "км" отклеилась — ищем первое десятичное число XX,XX в верхних 12 строках (исключая темп и дату)
+
+        # 2. Если единица измерения потерялась — берём первое число формата X,XX в верхних 20 строках
         if dist_km == 0.0:
-            for line in lines[:12]:
+            for line in lines[:20]:
                 if "/" not in line and ":" not in line and "'" not in line:
-                    m_num = re.search(r'\b(\d{1,3}[.,]\d{2})\b', line)
+                    m_num = re.search(r'(?<!\d)(\d{1,3}[.,]\d{2})(?!\d)', line)
                     if m_num:
                         val = float(m_num.group(1).replace(",", "."))
                         if 0.1 <= val <= 300.0:
                             dist_km = val
                             break
-
 
     # 3. Активные калории
     kcal = None
